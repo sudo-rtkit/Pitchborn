@@ -1,0 +1,30 @@
+{
+  "name": "pitchborn",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Pitchborn — 2D browser football RPG. V0: Solo Loop.",
+  "workspaces": [
+    "packages/shared",
+    "packages/engine",
+    "packages/server",
+    "packages/client"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev --workspace=packages/server",
+    "dev:client": "npm run dev --workspace=packages/client",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "build": "npm run build --workspaces",
+    "lint": "eslint packages/*/src --ext .ts,.tsx",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "npm run db:migrate --workspace=packages/server",
+    "db:seed": "npm run db:seed --workspace=packages/server"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "concurrently": "^8.2.0",
+    "eslint": "^9.0.0",
+    "vitest": "^1.6.0",
+    "prettier": "^3.2.0"
+  }
+}

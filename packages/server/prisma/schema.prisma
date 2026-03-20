@@ -1,0 +1,181 @@
+// =============================================================================
+// Pitchborn — V0 Prisma Schema (Solo Loop)
+//
+// 5 tables total: User, Player, PlayerAttribute, TrainingLog, Match
+//
+// Design decisions from the MVP Scope Lock:
+//   - Player has NO gold, clubId, or morale (added in V0.1/V0.2)
+//   - Match belongs to a single Player (solo vs NPC), not two Clubs
+//   - No MatchEvent table — events stored inline in Match.report JSON
+//   - PlayerAttribute is a separate table (not JSON on Player) for
+//     efficient per-attribute query/update by training and match engines
+//   - TrainingLog stores xpGained as JSON for flexibility
+//
+// When V0.1 arrives, this schema gains Club, League, LeagueStanding,
+// MatchAppearance, and Match is refactored to reference clubs.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── User ────────────────────────────────────────────────────────────
+// Authentication record. One user → one player (enforced by unique FK).
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  player Player?
+}
+
+// ─── Player ──────────────────────────────────────────────────────────
+// The footballer. Central entity for all V0 gameplay.
+// One per user. No club, gold, or morale fields until later versions.
+
+model Player {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  name             String
+  role             Role
+  level            Int      @default(1)
+  xp               Int      @default(0)
+  stamina          Int      @default(100)
+  fatigue          Int      @default(0)
+  form             Int      @default(50)
+  lastStaminaRegen DateTime @default(now())
+  appearance       Json     // { hair, skinTone, face }
+  createdAt        DateTime @default(now())
+
+  user       User              @relation(fields: [userId], references: [id])
+  attributes PlayerAttribute[]
+  trainings  TrainingLog[]
+  matches    Match[]
+}
+
+// ─── PlayerAttribute ─────────────────────────────────────────────────
+// Separate table for per-attribute XP tracking and efficient updates.
+// 8–10 rows per player depending on role.
+
+model PlayerAttribute {
+  id        String    @id @default(uuid())
+  playerId  String
+  attribute Attribute
+  value     Int       @default(8)  // Starting value, overridden by seed
+  xp        Int       @default(0)
+  cap       Int       @default(60) // Role-determined, overridden by seed
+
+  player Player @relation(fields: [playerId], references: [id])
+
+  @@unique([playerId, attribute])
+}
+
+// ─── TrainingLog ─────────────────────────────────────────────────────
+// Records each training session. Used for diminishing returns lookback.
+// Only the last 3 days are queried in V0.
+
+model TrainingLog {
+  id          String   @id @default(uuid())
+  playerId    String
+  drillType   DrillType
+  xpGained    Json     // { "SHOOTING": 12, "COMPOSURE": 4 }
+  staminaCost Int
+  createdAt   DateTime @default(now())
+
+  player Player @relation(fields: [playerId], references: [id])
+
+  @@index([playerId, createdAt])
+}
+
+// ─── Match ───────────────────────────────────────────────────────────
+// V0: Solo match — player vs generated NPC team.
+// No Club or League references. The opponent is a name + strength rating.
+// The report JSON contains all event data inline (no MatchEvent table).
+//
+// In V0.1 this model is refactored with homeClubId/awayClubId.
+
+model Match {
+  id               String   @id @default(uuid())
+  playerId         String
+  opponentName     String
+  opponentStrength Int
+  stance           Stance   @default(BALANCED)
+  playerScore      Int?     // Null until match is simulated
+  opponentScore    Int?
+  playerRating     Float?
+  xpEarned         Int?
+  report           Json?    // MatchReport JSON, null until simulated
+  scheduledAt      DateTime
+  playedAt         DateTime?
+
+  player Player @relation(fields: [playerId], references: [id])
+
+  @@index([playerId, scheduledAt])
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────
+
+enum Role {
+  STRIKER
+  MIDFIELDER
+  DEFENDER
+  GOALKEEPER
+}
+
+enum Attribute {
+  // Physical
+  SPEED
+  STAMINA
+  STRENGTH
+  AGILITY
+  // Technical
+  SHOOTING
+  PASSING
+  DRIBBLING
+  TACKLING
+  HEADING
+  CROSSING
+  // Mental
+  POSITIONING
+  VISION
+  COMPOSURE
+  LEADERSHIP
+  WORK_RATE
+  // Goalkeeper
+  REFLEXES
+  HANDLING
+  DISTRIBUTION
+  COMMAND
+}
+
+enum DrillType {
+  // Striker
+  SHOOTING_PRACTICE
+  SPRINT_TRAINING
+  HEADING_DRILLS
+  // Midfielder
+  PASSING_PATTERNS
+  TACTICAL_POSITIONING
+  ENDURANCE_RUN
+  // Defender
+  TACKLING_DRILLS
+  STRENGTH_TRAINING
+  DEFENSIVE_SHAPE
+  // Goalkeeper
+  REFLEX_TRAINING
+  DISTRIBUTION_PRACTICE
+  CROSS_CLAIMING
+}
+
+enum Stance {
+  ATTACKING
+  BALANCED
+  DEFENSIVE
+}
