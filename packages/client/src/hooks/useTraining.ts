@@ -1,22 +1,3 @@
-/**
- * useTraining Hook
- *
- * Fetches training availability (GET /training/available) and provides
- * actions for drill execution and rest days.
- *
- * State:
- *   - availability: drills, slotsUsed, slotsMax, stamina, fatigue
- *   - lastResult: DrillResult from most recent drill execution (or null)
- *   - loading / error
- *
- * Actions:
- *   - executeDrill(drillType) → POST /training/train → updates lastResult
- *   - takeRestDay() → POST /training/rest → refetches availability
- *
- * The training screen renders drill cards from availability.drills
- * and disables them based on slots remaining and stamina.
- */
-
 import { useState, useEffect, useCallback } from "react";
 import type { TrainingAvailability, DrillResult, DrillType } from "@pitchborn/shared";
 import { training as trainingApi } from "../lib/api";
@@ -47,7 +28,7 @@ export function useTraining() {
       setError(null);
       const result = await trainingApi.train({ drillType });
       setLastResult(result);
-      await fetchAvailability(); // Refetch to update slots/stamina
+      await fetchAvailability();
       return result;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Drill failed");

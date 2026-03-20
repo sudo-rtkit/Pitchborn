@@ -1,21 +1,3 @@
-/**
- * useMatch Hook
- *
- * Fetches the current match state (GET /match/current) and provides:
- *   - match: Match object or null (no match scheduled)
- *   - status: "pending" | "completed" | "none"
- *   - loading / error
- *   - refetch: call after setting tactics
- *
- * The match screen uses this to decide which view to render:
- *   - pending → pre-match tactics picker
- *   - completed → score + report viewer
- *   - none → "first match coming soon" message
- *
- * Also exposes setTactics() and getReport() actions that
- * auto-refetch after mutation.
- */
-
 import { useState, useEffect, useCallback } from "react";
 import type { Match, MatchReport, Stance } from "@pitchborn/shared";
 import { match as matchApi } from "../lib/api";
@@ -43,14 +25,11 @@ export function useMatch() {
 
   useEffect(() => { fetchCurrent(); }, [fetchCurrent]);
 
-  const status: MatchStatus = !data
-    ? "none"
-    : data.playedAt
-      ? "completed"
-      : "pending";
+  const status: MatchStatus = !data ? "none" : data.playedAt ? "completed" : "pending";
 
   const setTactics = async (stance: Stance) => {
-    // TODO: POST /match/set-tactics, then refetch
+    await matchApi.setTactics({ stance });
+    await fetchCurrent();
   };
 
   const fetchReport = async (matchId: string) => {

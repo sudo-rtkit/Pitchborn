@@ -1,25 +1,3 @@
-/**
- * App — Root Component
- *
- * Routing structure for V0:
- *
- *   /login         → Auth screen (login + register)
- *   /create        → Character creation (role, name, appearance)
- *   /               → Dashboard (default for authenticated users)
- *   /training      → Training screen
- *   /match         → Match Center
- *
- * Auth flow:
- *   1. Unauthenticated → redirect to /login
- *   2. Authenticated but no character → redirect to /create
- *   3. Authenticated with character → show main app with tab nav
- *
- * The tab bar (Dashboard / Training / Match) is rendered by AppShell
- * and only visible in the authenticated+character state.
- *
- * V0 has no profile tab, no equipment screen, no shop, no club tab.
- */
-
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
